@@ -8,7 +8,7 @@ st.set_page_config(page_title="AI 교육 유형 진단", page_icon="🎓")
 # 데이터 파일 경로
 DATA_FILE = "data.csv"
 
-# 관리자 비밀번호 (원하는 대로 변경하세요)
+# 관리자 비밀번호
 ADMIN_PASSWORD = "1234"
 
 # 데이터 로드 함수
@@ -60,12 +60,16 @@ elif st.session_state.step == 1:
     q1 = st.radio(
         "Q1. 새로운 AI 도구 출시 소식을 들었을 때 나는?",
         ("A) 오, 당장 써봐야지! 완벽하지 않아도 일단 적용해 본다.", 
-         "B) 좀 더 지켜보고 결정해야지. 후기나 사례를 찾아보고 천천히 익힌다.")
+         "B) 좀 더 지켜보고 결정해야지. 후기나 사례를 찾아보고 천천히 익힌다."),
+        index=None  # <--- [수정됨] 기본 선택 없애기
     )
     if st.button("다음"):
-        st.session_state.answers['q1'] = 'A' if q1.startswith('A') else 'B'
-        st.session_state.step = 2
-        st.rerun()
+        if q1 is not None: # 선택을 했는지 확인
+            st.session_state.answers['q1'] = 'A' if q1.startswith('A') else 'B'
+            st.session_state.step = 2
+            st.rerun()
+        else:
+            st.warning("답변을 선택해주세요.")
 
 # 3단계: 질문 2
 elif st.session_state.step == 2:
@@ -73,27 +77,31 @@ elif st.session_state.step == 2:
     q2 = st.radio(
         "Q2. 교육에서 AI의 역할에 대해 나는?",
         ("A) AI는 교육의 가능성을 확장한다. 교사와 학생 모두에게 새로운 기회를 준다.", 
-         "B) AI는 신중하게 접근해야 한다. 교육의 본질이 훼손될까 우려된다.")
+         "B) AI는 신중하게 접근해야 한다. 교육의 본질이 훼손될까 우려된다."),
+        index=None  # <--- [수정됨] 기본 선택 없애기
     )
     if st.button("결과 보기"):
-        st.session_state.answers['q2'] = 'A' if q2.startswith('A') else 'B'
-        
-        # 유형 판별 로직
-        res_key = st.session_state.answers['q1'] + st.session_state.answers['q2']
-        type_mapping = {
-            "AA": "🚀 선도적 혁신가형",
-            "BA": "🌳 성장적 전략가형",
-            "BB": "🛡️ 신중한 수호자형",
-            "AB": "⚖️ 비판적 실험가형"
-        }
-        res_type = type_mapping[res_key]
-        
-        # 데이터 저장
-        save_data(st.session_state.name, res_type, st.session_state.answers['q1'], st.session_state.answers['q2'])
-        
-        st.session_state.result_type = res_type
-        st.session_state.step = 3
-        st.rerun()
+        if q2 is not None: # 선택을 했는지 확인
+            st.session_state.answers['q2'] = 'A' if q2.startswith('A') else 'B'
+            
+            # 유형 판별 로직
+            res_key = st.session_state.answers['q1'] + st.session_state.answers['q2']
+            type_mapping = {
+                "AA": "🚀 선도적 혁신가형",
+                "BA": "🌳 성장적 전략가형",
+                "BB": "🛡️ 신중한 수호자형",
+                "AB": "⚖️ 비판적 실험가형"
+            }
+            res_type = type_mapping[res_key]
+            
+            # 데이터 저장
+            save_data(st.session_state.name, res_type, st.session_state.answers['q1'], st.session_state.answers['q2'])
+            
+            st.session_state.result_type = res_type
+            st.session_state.step = 3
+            st.rerun()
+        else:
+            st.warning("답변을 선택해주세요.")
 
 # 4단계: 결과 및 통계
 elif st.session_state.step == 3:
@@ -122,16 +130,3 @@ elif st.session_state.step == 3:
             st.write("아직 데이터가 없습니다.")
 
     st.divider()
-    
-    # 관리자 영역
-    with st.expander("관리자 메뉴 (결과 초기화)"):
-        pwd = st.text_input("관리자 비밀번호", type="password")
-        if st.button("전체 결과 삭제"):
-            if pwd == ADMIN_PASSWORD:
-                reset_data()
-            else:
-                st.error("비밀번호가 틀렸습니다.")
-    
-    if st.button("처음으로 돌아가기"):
-        st.session_state.step = 0
-        st.rerun()
